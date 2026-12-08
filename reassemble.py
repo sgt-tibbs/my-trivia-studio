@@ -35,7 +35,8 @@ def main(argv):
     with open(os.path.join(HERE, "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
 
-    failed = []
+    # Pass 1: join and verify everything in memory. Nothing is written unless every file passes.
+    failed, good = [], []
     for entry in manifest["files"]:
         try:
             data = b"".join(open(p, "rb").read() for p in part_paths(entry))
@@ -45,16 +46,20 @@ def main(argv):
         if len(data) != entry["bytes"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
             failed.append(f"{entry['path']}: size or SHA-256 does not match the manifest")
             continue
-        if not check:
+        good.append((entry, data))
+        print(f"ok  {entry['path']}  ({entry['parts']} part{'s' if entry['parts'] > 1 else ''})")
+
+    if failed:
+        print("\nFAILED (nothing was written):", *failed, sep="\n  ")
+        sys.exit(1)
+
+    # Pass 2: write.
+    if not check:
+        for entry, data in good:
             dest = os.path.join(out, *entry["path"].split("/"))
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             with open(dest, "wb") as f:
                 f.write(data)
-        print(f"ok  {entry['path']}  ({entry['parts']} part{'s' if entry['parts'] > 1 else ''})")
-
-    if failed:
-        print("\nFAILED:", *failed, sep="\n  ")
-        sys.exit(1)
     n = len(manifest["files"])
     print(f"\nOK: {n} files verified" if check else f"\nOK: {n} files restored and verified in {out}")
 
