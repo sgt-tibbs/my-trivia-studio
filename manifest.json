@@ -1,0 +1,205 @@
+{
+ "name": "Trivia Studio",
+ "created": "2026-12-08",
+ "partBytesMax": 9000,
+ "files": [
+  {
+   "path": "AGENTS.md",
+   "bytes": 1971,
+   "sha256": "243e562e2b1e4ae4acbf807d98506189182aaa588f04f7eb883bec0e5a4f83c6",
+   "parts": 1
+  },
+  {
+   "path": "CLAUDE.md",
+   "bytes": 11,
+   "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
+   "parts": 1
+  },
+  {
+   "path": "CONTEXT.md",
+   "bytes": 1513,
+   "sha256": "483bbf6c32cf83bc064ef4432b9b7b5cebe2dacb4999b5751cae9f299565369e",
+   "parts": 1
+  },
+  {
+   "path": "START-HERE.md",
+   "bytes": 6636,
+   "sha256": "0b9ceb56cee5ee573bb6100c542cba52c407a6a727fe37c32d0d5c6906122d30",
+   "parts": 1
+  },
+  {
+   "path": "Start live server.bat",
+   "bytes": 753,
+   "sha256": "3ff7a4bf75b8792ec6aa3227e15edc210e7ef63d5c844201d8753cb64754485c",
+   "parts": 1
+  },
+  {
+   "path": "_shared/design-system.md",
+   "bytes": 4332,
+   "sha256": "8ece7e1dac01fa5fd59895190076bc8e1bace212ae50e06654c295941f0d8769",
+   "parts": 1
+  },
+  {
+   "path": "_shared/quiz-format.md",
+   "bytes": 6409,
+   "sha256": "67c00951b4404f04e579d7a65965ac061d2ec7fac8c654abe5a665afae78ed92",
+   "parts": 1
+  },
+  {
+   "path": "_templates/quiz.trivia.json",
+   "bytes": 1297,
+   "sha256": "737380d41371d78412ab2261c953cb4d57af1bf837315bc2c8b162938e6da078",
+   "parts": 1
+  },
+  {
+   "path": "_tools/check_quiz.py",
+   "bytes": 14002,
+   "sha256": "3451c898bae45b254dee39fae22f65e0d901858283a43ad9ac46e4e14a0b3c2a",
+   "parts": 2
+  },
+  {
+   "path": "_tools/links.py",
+   "bytes": 7492,
+   "sha256": "ab85a8b2061cdabd3537ad424a93fc7a8541de4c86be881042295eeb95b776c3",
+   "parts": 1
+  },
+  {
+   "path": "app/CONTEXT.md",
+   "bytes": 5492,
+   "sha256": "b5df5c8f0e5fbbe26cd7bbcd5cfbe5d9dd190ee62c53f370973bdddd5046b111",
+   "parts": 1
+  },
+  {
+   "path": "app/css/join.css",
+   "bytes": 7122,
+   "sha256": "27a917956af91bfb8685ad41a970b9a749987e9322d5c9fa906b93c9a1e4d04e",
+   "parts": 1
+  },
+  {
+   "path": "app/css/modes.css",
+   "bytes": 18608,
+   "sha256": "3f5ee496196115e67f48c09f2097e67dbc117808fa69c77d4a5c5e1ee32bd721",
+   "parts": 3
+  },
+  {
+   "path": "app/css/styles.css",
+   "bytes": 55380,
+   "sha256": "2814bc38356ca90ae81addc48366a13d965e7dfedb867bbe8f587ef414c5b081",
+   "parts": 7
+  },
+  {
+   "path": "app/index.html",
+   "bytes": 2109,
+   "sha256": "04236f927403e0131066cba090ea703a34af497ba96eb4d35d2fddeaee99c2fe",
+   "parts": 1
+  },
+  {
+   "path": "app/join.html",
+   "bytes": 1757,
+   "sha256": "9bb52cc2cd384c218163d9cc68edcfd5f1121b3c28955d55f6e6a0b25f2f7ae5",
+   "parts": 1
+  },
+  {
+   "path": "app/js/app.js",
+   "bytes": 13453,
+   "sha256": "e69af3bfda4e79fc8eba6839c5f35a88bd869b827d71f2d5de74618f3e316c8c",
+   "parts": 2
+  },
+  {
+   "path": "app/js/editor.js",
+   "bytes": 55957,
+   "sha256": "bdfd32d96e2f8fa1621ee081334161e6b72358863aefb1a55595f303ba5521e3",
+   "parts": 7
+  },
+  {
+   "path": "app/js/join.js",
+   "bytes": 10081,
+   "sha256": "791f74303c9c319abf23a271fafc2efbbe3dcb00e5b885d49e85d8e8bb6b63a9",
+   "parts": 2
+  },
+  {
+   "path": "app/js/play-board.js",
+   "bytes": 8497,
+   "sha256": "071c62c29334aea6c95594bc2e7a97e64b5dc600306d9fcc118d2ce4976453d9",
+   "parts": 1
+  },
+  {
+   "path": "app/js/play-live.js",
+   "bytes": 14635,
+   "sha256": "1d1d91151ae794dd440723e04778de475e2d29824f249481d26ac1fb9796f7b7",
+   "parts": 2
+  },
+  {
+   "path": "app/js/play.js",
+   "bytes": 31643,
+   "sha256": "6661f734cbb81b37ac080d7f51b1f190203993574129d0e7bdef9c012e6ab16b",
+   "parts": 4
+  },
+  {
+   "path": "app/js/samples.js",
+   "bytes": 5701,
+   "sha256": "849b7e68dceb95c4d214318cc4b6377fcc646b6758d2ecab11ff13aa530bc45f",
+   "parts": 1
+  },
+  {
+   "path": "app/js/sheet.js",
+   "bytes": 37685,
+   "sha256": "2806022d7d805b815cb08701a47837fb47e07c5baef193e418c5b107b800213c",
+   "parts": 5
+  },
+  {
+   "path": "app/js/store.js",
+   "bytes": 12120,
+   "sha256": "7aa375474d7ab04756d52108622cc753d7e3a58b9d4f3183088d140693f6c5fe",
+   "parts": 2
+  },
+  {
+   "path": "app/js/themes.js",
+   "bytes": 15228,
+   "sha256": "596083ec596c54c4a47fd99088367ba7513372e1bca9b0396ec54e0ca19adba6",
+   "parts": 2
+  },
+  {
+   "path": "app/js/util.js",
+   "bytes": 23706,
+   "sha256": "a0cac2845759c4bc71cbb25f3000b31d144140c86640b616b278e30d989e2cbd",
+   "parts": 3
+  },
+  {
+   "path": "app/live_server.py",
+   "bytes": 14997,
+   "sha256": "690fd0593a68e9aba72b28a8f58e9c22581fff0e3631f84d221918b41d75e292",
+   "parts": 2
+  },
+  {
+   "path": "quizzes/CONTEXT.md",
+   "bytes": 2694,
+   "sha256": "f599c39342a358d0e06e10b0355b8c95bf966e875eb6ab3f898c324c79e3cbf1",
+   "parts": 1
+  },
+  {
+   "path": "quizzes/brain-board.check.md",
+   "bytes": 67,
+   "sha256": "d4833e9f3121642df2ab36a5f1da23efa4a2a92e4a2ce8add61d82914e927b86",
+   "parts": 1
+  },
+  {
+   "path": "quizzes/brain-board.trivia.json",
+   "bytes": 4826,
+   "sha256": "d666be30536a7a75e28e7d142b5ac81bf68e590e69ca85e032c88a1169060179",
+   "parts": 1
+  },
+  {
+   "path": "quizzes/solar-system.check.md",
+   "bytes": 68,
+   "sha256": "42a72dccd26ce97b850df19ac083ddbdb130a5cfb50ecc55d0076e484c27c515",
+   "parts": 1
+  },
+  {
+   "path": "quizzes/solar-system.trivia.json",
+   "bytes": 3956,
+   "sha256": "293711f6feda268377d87bc916c6a590e5b07b66cec3964fcc1a2a74093e43fa",
+   "parts": 1
+  }
+ ]
+}
