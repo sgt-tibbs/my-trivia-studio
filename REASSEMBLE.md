@@ -48,7 +48,9 @@ python reassemble.py --check      # only verifies every checksum, writes nothing
 It prints one line per file and ends with `OK: N files restored and verified`, or lists what failed and
 exits with an error.
 
-**Without Python**, follow the rule above with whatever the machine has. Use byte-safe tools:
+**Without Python**, follow the rule above with whatever the machine has. One path has spaces in it
+(`Start live server.bat`), so quote every path and never split the manifest's lines on whitespace; on
+Windows, also strip a trailing `\r` from anything you read line by line. Use byte-safe tools:
 
 - bash: `cat parts/app/js/editor.js.part0{1..7} > restored/app/js/editor.js`, then `sha256sum` it.
 - PowerShell: read each part with `[IO.File]::ReadAllBytes`, join, write with `[IO.File]::WriteAllBytes`,
