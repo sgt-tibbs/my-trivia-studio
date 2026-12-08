@@ -11,6 +11,17 @@ and backgrounds, plus a Jeopardy-style board game. Nothing to install, and nothi
 
 Only Live mode (players answer on their phones) needs more: run `Start live server.bat` (Python 3).
 
+## Share it with GitHub Pages
+
+The included GitHub Actions workflow publishes the `app/` folder when changes are pushed to `main`.
+
+1. Push this repository to GitHub.
+2. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.
+3. Open the **Actions** tab and wait for **Deploy Trivia Studio to GitHub Pages** to finish. You can also start it with **Run workflow**.
+4. Share the Pages address shown in the completed workflow or under **Settings → Pages**. It usually looks like `https://<owner>.github.io/<repository>/`.
+
+The shared site includes the quiz builder and Solo, Group, Slideshow, and Board modes. Live mode needs a separately hosted server, and quizzes saved in your browser are not automatically shared with visitors.
+
 ## Read next
 
 | If you want to | Open |
