@@ -1,0 +1,123 @@
+{
+  "format": "trivia-studio/1",
+  "title": "Our Solar System",
+  "description": "Ten quick questions about the Sun, the planets and the Moon.",
+  "theme": { "preset": "space" },
+  "settings": { "speedBonus": true, "shuffleQuestions": false, "shuffleAnswers": false, "sounds": true, "leaderboard": true },
+  "questions": [
+    {
+      "type": "slide",
+      "text": "Ready for lift-off?",
+      "note": "Answer fast: quicker answers score more points."
+    },
+    {
+      "type": "choice",
+      "text": "Which planet is closest to the Sun?",
+      "time": 20,
+      "answers": [
+        { "text": "Venus", "correct": false },
+        { "text": "Earth", "correct": false },
+        { "text": "Mercury", "correct": true },
+        { "text": "Mars", "correct": false }
+      ],
+      "note": "A year on Mercury lasts only 88 Earth days."
+    },
+    {
+      "type": "truefalse",
+      "text": "The Sun is a star.",
+      "time": 10,
+      "answers": [
+        { "text": "True", "correct": true },
+        { "text": "False", "correct": false }
+      ],
+      "note": "It is the closest star to Earth, about 150 million km away."
+    },
+    {
+      "type": "choice",
+      "text": "Which is the largest planet?",
+      "time": 20,
+      "answers": [
+        { "text": "Saturn", "correct": false },
+        { "text": "Jupiter", "correct": true },
+        { "text": "Neptune", "correct": false },
+        { "text": "Uranus", "correct": false }
+      ],
+      "note": "More than 1,300 Earths could fit inside Jupiter."
+    },
+    {
+      "type": "choice",
+      "text": "Which planet is called the Red Planet?",
+      "time": 20,
+      "answers": [
+        { "text": "Venus", "correct": false },
+        { "text": "Jupiter", "correct": false },
+        { "text": "Mercury", "correct": false },
+        { "text": "Mars", "correct": true }
+      ],
+      "note": "Its dust is full of iron oxide: rust."
+    },
+    {
+      "type": "typed",
+      "text": "What is the name of Earth's natural satellite?",
+      "time": 20,
+      "accepted": ["Moon", "The Moon"]
+    },
+    {
+      "type": "truefalse",
+      "text": "Venus is the hottest planet in the Solar System.",
+      "time": 10,
+      "answers": [
+        { "text": "True", "correct": true },
+        { "text": "False", "correct": false }
+      ],
+      "note": "Its thick carbon dioxide air traps heat, so it is hotter than Mercury."
+    },
+    {
+      "type": "choice",
+      "text": "How many planets are in our Solar System?",
+      "time": 20,
+      "answers": [
+        { "text": "7", "correct": false },
+        { "text": "8", "correct": true },
+        { "text": "9", "correct": false },
+        { "text": "10", "correct": false }
+      ],
+      "note": "Pluto was reclassified as a dwarf planet in 2006."
+    },
+    {
+      "type": "choice",
+      "text": "Which planet spins tipped over on its side?",
+      "time": 20,
+      "answers": [
+        { "text": "Neptune", "correct": false },
+        { "text": "Saturn", "correct": false },
+        { "text": "Uranus", "correct": true },
+        { "text": "Mars", "correct": false }
+      ],
+      "note": "Its axis is tilted about 98 degrees."
+    },
+    {
+      "type": "truefalse",
+      "text": "You can hear sounds in outer space.",
+      "time": 10,
+      "answers": [
+        { "text": "True", "correct": false },
+        { "text": "False", "correct": true }
+      ],
+      "note": "Sound needs air or something else to travel through, and space is almost empty."
+    },
+    {
+      "type": "choice",
+      "text": "About how long does sunlight take to reach Earth?",
+      "time": 20,
+      "points": "double",
+      "answers": [
+        { "text": "8 seconds", "correct": false },
+        { "text": "8 minutes", "correct": true },
+        { "text": "8 hours", "correct": false },
+        { "text": "8 days", "correct": false }
+      ],
+      "note": "About 8 minutes and 20 seconds: you always see the Sun as it was a few minutes ago."
+    }
+  ]
+}

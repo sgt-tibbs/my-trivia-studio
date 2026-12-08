@@ -1,0 +1,99 @@
+    t = q.get("type", "choice")
+    if t not in TYPES:
+        err.append(f'{where}: "type" must be one of {", ".join(sorted(TYPES))}')
+        return
+    text = q.get("text")
+    if not isinstance(text, str) or not text.strip():
+        err.append(f'{where}: "text" is missing')
+    elif len(text) > 240:
+        err.append(f'{where}: "text" is longer than 240 characters')
+    elif len(text) > 120:
+        warn.append(f"{where}: the question is long ({len(text)} characters); it will show in small type")
+    if "time" in q and q["time"] not in TIMES:
+        err.append(f'{where}: "time" must be one of {sorted(TIMES)} seconds')
+    if "points" in q and q["points"] not in POINTS:
+        err.append(f'{where}: "points" must be standard, double or none')
+    if q.get("image") and not (isinstance(q["image"], str) and IMAGE.match(q["image"])):
+        err.append(f'{where}: "image" must be a data:image URL or an https:// address')
+    if "imageFit" in q and q["imageFit"] not in {"contain", "cover"}:
+        err.append(f'{where}: "imageFit" must be contain or cover')
+    if "note" in q and (not isinstance(q["note"], str) or len(q["note"]) > 400):
+        err.append(f'{where}: "note" must be text up to 400 characters')
+
+    if t in {"choice", "truefalse"}:
+        ans = q.get("answers")
+        if not isinstance(ans, list) or not all(isinstance(a, dict) for a in ans):
+            err.append(f'{where}: "answers" must be a list of {{"text", "correct"}}')
+            return
+        for j, a in enumerate(ans, 1):
+            at = a.get("text")
+            if not isinstance(at, str) or not at.strip():
+                err.append(f"{where}, answer {j}: the text is empty")
+            elif len(at) > 120:
+                err.append(f"{where}, answer {j}: longer than 120 characters")
+            elif len(at) > 40:
+                warn.append(f"{where}, answer {j}: long ({len(at)} characters); it may not fit the tile")
+            if not isinstance(a.get("correct", False), bool):
+                err.append(f'{where}, answer {j}: "correct" must be true or false')
+        right = sum(1 for a in ans if a.get("correct") is True)
+        if t == "choice":
+            if not 2 <= len(ans) <= MAX_ANSWERS:
+                err.append(f"{where}: needs 2 to {MAX_ANSWERS} answers (has {len(ans)})")
+            if right == 0:
+                err.append(f"{where}: no answer is marked correct")
+            texts = [a.get("text", "").strip().lower() for a in ans]
+            if len(set(texts)) < len(texts):
+                err.append(f"{where}: two answers have the same text")
+        else:
+            if [a.get("text") for a in ans] != ["True", "False"]:
+                err.append(f'{where}: a truefalse question has exactly two answers, "True" then "False"')
+            if right != 1:
+                err.append(f"{where}: exactly one of True / False must be correct")
+    elif t == "typed":
+        acc = q.get("accepted")
+        if not (isinstance(acc, list) and acc and all(isinstance(a, str) and a.strip() for a in acc)):
+            err.append(f'{where}: "accepted" must list 1 or more non-empty answers')
+        else:
+            if len(acc) > MAX_ANSWERS:
+                err.append(f"{where}: at most {MAX_ANSWERS} accepted answers")
+            if any(len(a) > 80 for a in acc):
+                err.append(f"{where}: an accepted answer is longer than 80 characters")
+            if any(len(a.split()) > 3 for a in acc):
+                warn.append(f"{where}: typed answers longer than 3 words are hard to type exactly")
+    elif t == "slide" and q.get("points", "none") != "none":
+        warn.append(f'{where}: an info slide never scores; "points" is ignored')
+
+
+def main(argv):
+    write = "--write" in argv
+    files = [a for a in argv if a != "--write"]
+    if not files:
+        print(__doc__.strip())
+        return 2
+    failed = False
+    for name in files:
+        path = Path(name)
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            errors, warnings = check(data)
+        except FileNotFoundError:
+            errors, warnings = [f"no such file: {name}"], []
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            errors, warnings = [f"not valid JSON ({e})"], []
+        verdict = "pass" if not errors else "fail: " + "; ".join(errors)
+        failed = failed or bool(errors)
+        print(f"{name}: {verdict}")
+        for w in warnings:
+            print(f"  warning: {w}")
+        if write and path.exists():
+            out = path.with_name(path.name.replace(".trivia.json", "").replace(".json", "") + ".check.md")
+            lines = [verdict, "", f"# Check of {path.name}", ""]
+            lines += [f"- error: {e}" for e in errors] + [f"- warning: {w}" for w in warnings]
+            if not errors and not warnings:
+                lines.append("- no problems found")
+            out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

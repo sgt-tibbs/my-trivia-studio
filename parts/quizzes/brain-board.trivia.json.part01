@@ -1,0 +1,164 @@
+{
+  "format": "trivia-studio/1",
+  "title": "Brain Board",
+  "description": "Pick a topic and a value. Harder questions are worth more points.",
+  "style": "board",
+  "board": {
+    "categories": ["Space", "Animals", "Geography", "Food"],
+    "values": [100, 200, 300]
+  },
+  "theme": { "preset": "arcade" },
+  "settings": {
+    "speedBonus": true,
+    "shuffleQuestions": false,
+    "shuffleAnswers": false,
+    "sounds": true,
+    "leaderboard": true
+  },
+  "questions": [
+    {
+      "type": "choice",
+      "text": "Which planet is closest to the Sun?",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "Mercury", "correct": true },
+        { "text": "Venus", "correct": false },
+        { "text": "Earth", "correct": false },
+        { "text": "Mars", "correct": false }
+      ],
+      "cell": { "c": 0, "r": 0 }
+    },
+    {
+      "type": "typed",
+      "text": "How many planets are in our solar system?",
+      "imageFit": "contain",
+      "time": 30,
+      "accepted": ["8", "eight"],
+      "note": "Pluto was reclassified as a dwarf planet in 2006.",
+      "cell": { "c": 0, "r": 1 }
+    },
+    {
+      "type": "typed",
+      "text": "What is the name of the galaxy we live in?",
+      "imageFit": "contain",
+      "time": 30,
+      "accepted": ["Milky Way", "The Milky Way"],
+      "cell": { "c": 0, "r": 2 }
+    },
+    {
+      "type": "choice",
+      "text": "What is the largest animal ever known to have lived?",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "African elephant", "correct": false },
+        { "text": "Blue whale", "correct": true },
+        { "text": "Megalodon", "correct": false },
+        { "text": "Giraffe", "correct": false }
+      ],
+      "cell": { "c": 1, "r": 0 }
+    },
+    {
+      "type": "truefalse",
+      "text": "A group of lions is called a pride.",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "True", "correct": true },
+        { "text": "False", "correct": false }
+      ],
+      "cell": { "c": 1, "r": 1 }
+    },
+    {
+      "type": "choice",
+      "text": "Which bird is the fastest animal when diving?",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "Golden eagle", "correct": false },
+        { "text": "Peregrine falcon", "correct": true },
+        { "text": "Ostrich", "correct": false },
+        { "text": "Swift", "correct": false }
+      ],
+      "note": "In a dive it can pass 300 km/h.",
+      "cell": { "c": 1, "r": 2 }
+    },
+    {
+      "type": "choice",
+      "text": "What is the capital of Japan?",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "Kyoto", "correct": false },
+        { "text": "Osaka", "correct": false },
+        { "text": "Tokyo", "correct": true },
+        { "text": "Seoul", "correct": false }
+      ],
+      "cell": { "c": 2, "r": 0 }
+    },
+    {
+      "type": "choice",
+      "text": "On which continent is the Sahara Desert?",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "Asia", "correct": false },
+        { "text": "Africa", "correct": true },
+        { "text": "Australia", "correct": false },
+        { "text": "South America", "correct": false }
+      ],
+      "cell": { "c": 2, "r": 1 }
+    },
+    {
+      "type": "choice",
+      "text": "Mount Everest sits on the border of Nepal and which other country?",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "India", "correct": false },
+        { "text": "Bhutan", "correct": false },
+        { "text": "China", "correct": true },
+        { "text": "Pakistan", "correct": false }
+      ],
+      "cell": { "c": 2, "r": 2 }
+    },
+    {
+      "type": "choice",
+      "text": "What is the main ingredient of guacamole?",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "Avocado", "correct": true },
+        { "text": "Pea", "correct": false },
+        { "text": "Cucumber", "correct": false },
+        { "text": "Lime", "correct": false }
+      ],
+      "cell": { "c": 3, "r": 0 }
+    },
+    {
+      "type": "truefalse",
+      "text": "Botanically, a tomato is a fruit.",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "True", "correct": true },
+        { "text": "False", "correct": false }
+      ],
+      "cell": { "c": 3, "r": 1 }
+    },
+    {
+      "type": "choice",
+      "text": "Paella is a traditional dish from which country?",
+      "imageFit": "contain",
+      "time": 20,
+      "answers": [
+        { "text": "Italy", "correct": false },
+        { "text": "Mexico", "correct": false },
+        { "text": "Portugal", "correct": false },
+        { "text": "Spain", "correct": true }
+      ],
+      "cell": { "c": 3, "r": 2 }
+    }
+  ]
+}

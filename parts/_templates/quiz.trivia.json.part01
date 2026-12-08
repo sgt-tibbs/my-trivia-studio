@@ -1,0 +1,42 @@
+{
+  "format": "trivia-studio/1",
+  "title": "QUIZ TITLE",
+  "description": "One line on what this quiz is about.",
+  "theme": { "preset": "aurora" },
+  "settings": { "speedBonus": true, "shuffleQuestions": false, "shuffleAnswers": false, "sounds": true, "leaderboard": true },
+  "questions": [
+    {
+      "type": "slide",
+      "text": "Welcome to QUIZ TITLE!",
+      "note": "A short hello or the rules. Delete this slide if you do not want it."
+    },
+    {
+      "type": "choice",
+      "text": "A multiple-choice question?",
+      "time": 20,
+      "points": "standard",
+      "answers": [
+        { "text": "Right answer", "correct": true },
+        { "text": "Wrong answer 1", "correct": false },
+        { "text": "Wrong answer 2", "correct": false },
+        { "text": "Wrong answer 3", "correct": false }
+      ],
+      "note": "A fun fact shown after the reveal (optional)."
+    },
+    {
+      "type": "truefalse",
+      "text": "A statement that is true or false.",
+      "time": 10,
+      "answers": [
+        { "text": "True", "correct": true },
+        { "text": "False", "correct": false }
+      ]
+    },
+    {
+      "type": "typed",
+      "text": "A question players answer by typing?",
+      "time": 30,
+      "accepted": ["main answer", "another accepted spelling"]
+    }
+  ]
+}
