@@ -1,0 +1,34 @@
+{
+    "workbench.colorTheme": "Solarized Dark",
+    "yaml.schemas": {
+
+        "kurbenetes": "*.yaml"
+    },
+    "azureTerraform.survey": {
+        "surveyPromptDate": "2026-12-03T02:49:08.970Z",
+        "surveyPromptIgnoredCount": 12
+    },
+    "[dockercompose]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2,
+        "editor.autoIndent": "advanced",
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "[github-actions-workflow]": {
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "update.mode": "none",
+    "comments.openView": "never",
+    "yaml.disableSchemaDetection": [
+        "**/.github/workflows/*.yml",
+        "**/.github/workflows/*.yaml",
+        "**/.gitea/workflows/*.yml",
+        "**/.gitea/workflows/*.yaml",
+        "**/.forgejo/workflows/*.yml",
+        "**/.forgejo/workflows/*.yaml"
+    ],
+    "terminal.integrated.mouseWheelScrollSensitivity": 3,
+    "terminal.integrated.gpuAcceleration": "off",
+    "claudeCode.preferredLocation": "panel",
+    "claudeCode.hideOnboarding": true
+}
