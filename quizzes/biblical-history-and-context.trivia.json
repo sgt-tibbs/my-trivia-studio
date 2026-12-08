@@ -1,0 +1,74 @@
+{
+  "format": "trivia-studio/1",
+  "title": "Biblical History and Context",
+  "description": "Ten questions about people, empires, groups, and discoveries connected to biblical history.",
+  "theme": { "preset": "paper" },
+  "settings": { "speedBonus": false, "shuffleQuestions": false, "shuffleAnswers": false, "sounds": true, "leaderboard": false },
+  "questions": [
+    {
+      "type": "slide",
+      "text": "Biblical History and Context",
+      "note": "Read each question, think of your answer, then reveal it."
+    },
+    {
+      "type": "typed",
+      "text": "Who was the king of Salem and priest of God Most High who blessed Abraham?",
+      "time": 30,
+      "accepted": ["Melchizedek"]
+    },
+    {
+      "type": "typed",
+      "text": "Which son of King David rebelled against him and tried to take his throne?",
+      "time": 30,
+      "accepted": ["Absalom"]
+    },
+    {
+      "type": "typed",
+      "text": "Which Roman emperor ruled during the ministry of Pontius Pilate?",
+      "time": 30,
+      "accepted": ["Tiberius"]
+    },
+    {
+      "type": "typed",
+      "text": "Which Jewish group was known for strict observance of the Law and traditions during Jesus' time?",
+      "time": 30,
+      "accepted": ["Pharisees"]
+    },
+    {
+      "type": "typed",
+      "text": "What was the name of the Jewish ruling council involved in the trial of Jesus?",
+      "time": 30,
+      "accepted": ["Sanhedrin"]
+    },
+    {
+      "type": "typed",
+      "text": "What ancient writing material made from reeds was commonly used for early biblical manuscripts?",
+      "time": 30,
+      "accepted": ["Papyrus"]
+    },
+    {
+      "type": "typed",
+      "text": "Which Babylonian king is traditionally linked to Jerusalem's conquest and the destruction of Solomon's Temple?",
+      "time": 30,
+      "accepted": ["Nebuchadnezzar II", "Nebuchadnezzar"]
+    },
+    {
+      "type": "typed",
+      "text": "Which empire succeeded Babylon and allowed Jewish exiles to return to their homeland?",
+      "time": 30,
+      "accepted": ["Persian Empire", "Persia"]
+    },
+    {
+      "type": "typed",
+      "text": "Which empire conquered the Northern Kingdom of Israel and captured Samaria?",
+      "time": 30,
+      "accepted": ["Assyrian Empire", "Assyria"]
+    },
+    {
+      "type": "typed",
+      "text": "Near which archaeological site were the Dead Sea Scrolls discovered?",
+      "time": 30,
+      "accepted": ["Qumran"]
+    }
+  ]
+}
