@@ -1,0 +1,187 @@
+    const q = curQ();
+    const elapsed = Math.min(S.tTotal, performance.now() - S.tStart);
+    S.scored++;
+    S.gained = 0;
+    if (ok) {
+      S.correct++;
+      S.streak++;
+      S.bestStreak = Math.max(S.bestStreak, S.streak);
+      S.gained = speedPoints(TS.POINTS[q.points], elapsed, S.tTotal, S.streak);
+      S.score += S.gained;
+    } else S.streak = 0;
+  }
+  function pick(ai) {
+    if (!S || S.mode !== 'solo' || S.phase !== 'answer' || S.locked) return;
+    S.locked = true;
+    stopTimer();
+    const ok = curQ().answers[ai].correct;
+    scoreSolo(ok);
+    reveal({ picked: ai, ok });
+  }
+  function typedAnswer(text) {
+    if (!S || S.phase !== 'answer' || S.locked) return;
+    S.locked = true;
+    stopTimer();
+    const ok = TS.answerMatches(text, curQ().accepted);
+    scoreSolo(ok);
+    reveal({ typed: text, ok });
+  }
+  function timeUp() {
+    if (S.mode === 'solo') { S.locked = true; scoreSolo(false); reveal({ timeout: true, ok: false }); }
+    else reveal({ timeout: true });
+  }
+
+  /* ---------- Reveal ---------- */
+  function reveal(info) {
+    if (!S || S.phase !== 'answer') return;
+    stopTimer();
+    S.phase = 'reveal';
+    S.onDigit = null;
+    const q = curQ();
+    const solo = S.mode === 'solo';
+    if (S.grid && (q.type === 'choice' || q.type === 'truefalse')) markAnswers(S.grid, q, info.picked);
+    const typedInput = TS.$('.type-input', stageWrap);
+    if (typedInput) typedInput.disabled = true;
+    S.timer.done(solo ? info.ok : true);
+
+    const card = h('div', { class: 'result card' + (solo ? (info.ok ? ' ok' : ' no') : '') });
+    const answer = correctText(q);
+    if (solo) {
+      TS.append(card, [h('div', { class: 'r-head' },
+        icon(info.ok ? 'check' : info.timeout ? 'clock' : 'x'),
+        info.ok ? 'Correct!' : info.timeout ? "Time's up!" : 'Not quite'),
+        info.ok && S.gained > 0 && h('div', { class: 'r-points' }, '+' + S.gained.toLocaleString(), S.streak >= 2 && h('small', {}, ` · ${S.streak} in a row`)),
+        !info.ok && h('div', { class: 'r-answer' }, 'The answer: ', h('b', {}, answer)),
+        info.typed != null && !info.ok && h('div', { class: 'r-answer small' }, 'You typed: ', h('b', {}, info.typed))]);
+      TS.sound.play(info.ok ? 'correct' : 'wrong');
+    } else {
+      card.append(h('div', { class: 'r-head' }, icon('eye'), q.type === 'typed' ? 'The answer: ' + answer : 'Who got it right?'));
+      if (q.type !== 'typed') card.append(h('div', { class: 'r-answer' }, 'Answer: ', h('b', {}, answer)));
+      S.right = new Set();
+      card.append(h('div', { class: 'who' }, S.players.map((p, i) => {
+        const b = h('button', { class: 'who-chip', style: { '--c': playerColor(i), '--fg': TS.readableOn(playerColor(i)) } }, icon('check'), p.name);
+        b.addEventListener('click', () => { if (S.right.has(i)) S.right.delete(i); else { S.right.add(i); TS.sound.play('pop'); } b.classList.toggle('on', S.right.has(i)); });
+        return b;
+      })), h('div', { class: 'hint-small' }, 'Tap everyone who got it right, then press Next.'));
+      TS.sound.play('reveal');
+    }
+    if (q.note) card.append(h('p', { class: 'note' }, icon('info'), q.note));
+    placeResult(card);
+    S.side.innerHTML = '';
+    S.side.append(nextButton());
+    S.onNext = next;
+    renderHud();
+    const sc = TS.$('.hud-score', hud);
+    if (sc && S.gained) countUp(sc, S.score - S.gained, S.score, 700);
+  }
+  // Put the result card where the picture was (or under the question when there is none).
+  function placeResult(card) {
+    if (curQ().image) { S.media.innerHTML = ''; S.media.className = 's-media center'; S.media.append(card); }
+    else { S.media.classList.add('stack'); S.media.append(card); }
+  }
+
+  function next() {
+    const q = curQ();
+    if (S.mode === 'group' && S.phase === 'reveal') award(q);
+    if (S.preview) return P.stop();
+    if (S.qi >= S.order.length - 1) return showEnd();
+    if (S.mode === 'group' && S.phase === 'reveal' && S.quiz.settings.leaderboard && S.players.length > 1) return showBoard(() => { S.qi++; showIntro(); });
+    S.qi++;
+    showIntro();
+  }
+  function award(q) {
+    const base = TS.POINTS[q.points];
+    S.players.forEach((p, i) => {
+      p.gain = 0;
+      if (S.right && S.right.has(i)) {
+        p.streak++;
+        if (base) { p.gain = base + Math.min(500, 100 * (p.streak - 1)); p.score += p.gain; }
+      } else p.streak = 0;
+    });
+  }
+
+  /* ---------- Leaderboard ---------- */
+  function ranked() { return S.players.map((p, i) => Object.assign({ i }, p)).sort((a, b) => b.score - a.score); }
+  function showBoard(onNext, label = 'Next question') {
+    S.phase = 'board';
+    renderHud();
+    const s = frame('board');
+    const list = ranked();
+    const max = Math.max(1, list[0].score);
+    s.append(h('div', { class: 'board-wrap' },
+      h('h2', { class: 'board-title' }, icon('trophy'), 'Leaderboard'),
+      h('div', { class: 'board-list' }, list.slice(0, 8).map((p, r) => h('div', { class: 'board-row card', style: { animationDelay: r * 70 + 'ms' } },
+        h('i', { class: 'bar', style: { width: Math.max(4, p.score / max * 100) + '%', background: playerColor(p.i) } }),
+        h('span', { class: 'rank' }, r + 1),
+        h('span', { class: 'name' }, p.name),
+        p.gain > 0 && h('span', { class: 'gain' }, '+' + p.gain),
+        h('b', { class: 'pts' }, p.score.toLocaleString())))),
+      list.length > 8 && h('div', { class: 'hint-small' }, `and ${list.length - 8} more`),
+      h('div', { class: 'board-foot' }, btn(label, 'arrow', onNext, 'big'))));
+    S.onNext = onNext;
+  }
+
+  /* ---------- Final results ---------- */
+  function showEnd() {
+    S.phase = 'end';
+    renderHud();
+    const s = frame('end');
+    const colors = [S.quiz.theme.accent, ...S.quiz.theme.answerColors];
+    const again = btn('Play again', 'undo', () => (S.restart ? S.restart() : startGame()), 'big');
+    const exit = btn('Done', 'check', () => P.stop(), 'big ghost');
+    if (S.mode === 'solo') {
+      const acc = S.scored ? Math.round(S.correct / S.scored * 100) : 0;
+      const msg = acc >= 90 ? 'Trivia legend!' : acc >= 70 ? 'Brilliant!' : acc >= 50 ? 'Nice work!' : 'Good try! Play again to beat it.';
+      const scoreEl = h('div', { class: 'end-score' }, '0');
+      s.append(h('div', { class: 'end-wrap' },
+        h('div', { class: 'end-card card' },
+          h('div', { class: 'end-trophy' }, icon('trophy')),
+          h('h2', {}, msg),
+          scoreEl, h('div', { class: 'end-label' }, 'points'),
+          h('div', { class: 'end-stats' },
+            stat(`${S.correct}/${S.scored}`, 'correct'), stat(acc + '%', 'accuracy'), stat(S.bestStreak, 'best streak'))),
+        h('div', { class: 'end-actions' }, again, exit)));
+      countUp(scoreEl, 0, S.score, 1400);
+      if (acc >= 50) TS.confetti(colors);
+    } else {
+      const list = ranked();
+      const podium = [list[1], list[0], list[2]];
+      s.append(h('div', { class: 'end-wrap' },
+        h('h2', { class: 'board-title' }, icon('trophy'), 'Final results'),
+        h('div', { class: 'podium' }, podium.map((p, k) => p ? h('div', { class: 'pod pod-' + [2, 1, 3][k], style: { '--c': playerColor(p.i), '--fg': TS.readableOn(playerColor(p.i)) } },
+          h('div', { class: 'pod-name' }, p.name),
+          h('div', { class: 'pod-score' }, p.score.toLocaleString()),
+          h('div', { class: 'pod-block' }, [2, 1, 3][k])) : h('div', { class: 'pod empty' }))),
+        list.length > 3 && h('div', { class: 'pod-rest' }, list.slice(3, 10).map((p, r) => h('span', { class: 'pill' }, `${r + 4}. ${p.name} · ${p.score.toLocaleString()}`))),
+        h('div', { class: 'end-actions' }, again, exit)));
+      TS.confetti(colors);
+    }
+    TS.sound.play('fanfare');
+    S.onNext = null;
+  }
+  const stat = (v, label) => h('div', { class: 'stat' }, h('b', {}, v), h('small', {}, label));
+  function countUp(el, from, to, ms) {
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms);
+      const e = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(from + (to - from) * e).toLocaleString();
+      if (k < 1 && document.body.contains(el)) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- Slideshow: the host reads, then reveals ---------- */
+  function showSlideshow(revealed) {
+    const q = curQ();
+    S.phase = 'show';
+    S.progress = () => (S.board ? TS.cellLabel(S.quiz, q) + ' · ' : '') + `${S.qi + 1} / ${S.order.length}`;
+    renderHud();
+    const s = frame('show');
+    const last = S.qi >= S.order.length - 1;
+    const goNext = () => (last ? showSlideshowEnd() : (S.qi++, showSlideshow(false)));
+    const goBack = () => { if (revealed) showSlideshow(false); else if (S.qi > 0) { S.qi--; showSlideshow(false); } };
+    const doReveal = () => { TS.sound.play('reveal'); showSlideshow(true); };
+    const answerable = q.type !== 'slide';
+    const main = revealed || !answerable ? goNext : doReveal;
+    const nav = h('div', { class: 'ss-nav' },

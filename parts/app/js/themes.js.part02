@@ -1,0 +1,110 @@
+    return `linear-gradient(${bg.angle}deg, ${bg.colors[0]}, ${bg.colors[1]})`;
+  };
+
+  const BUBBLES = [[6, 10, 16, 18, 0], [66, 6, 11, 22, -4], [82, 62, 19, 26, -9], [18, 70, 13, 20, -13], [46, 40, 8, 24, -6], [90, 26, 9, 19, -2]];
+  // The full layered background: base, dim, pattern, floating shapes (flat circles that drift slowly).
+  TS.backgroundLayer = function (theme, { patternScale = 1 } = {}) {
+    const bg = theme.bg;
+    const el = h('div', { class: 'bg', 'aria-hidden': 'true' });
+    const base = h('div', { class: 'bg-base' });
+    base.style.background = TS.baseBackground(theme);
+    if (bg.type === 'image' && bg.image && bg.blur > 0) {
+      base.style.filter = `blur(${bg.blur}px)`;
+      base.style.inset = `-${bg.blur * 2}px`;
+    }
+    el.append(base);
+    if (bg.type === 'image' && bg.image && bg.dim > 0) el.append(h('div', { class: 'bg-dim', style: { background: `rgba(0,0,0,${bg.dim})` } }));
+    const pat = bg.pattern && bg.pattern !== 'none' && TS.patternStyle(bg.pattern, theme, patternScale);
+    if (pat) el.append(h('div', { class: 'bg-pattern', style: pat }));
+    if (bg.animated) {
+      const cols = [theme.accent, ...theme.answerColors.slice(0, 5)];
+      el.append(h('div', { class: 'bg-bubbles' }, BUBBLES.map(([x, y, s, d, delay], i) => h('span', {
+        style: { '--x': x + '%', '--y': y + '%', '--s': s + '%', '--d': d + 's', '--delay': delay + 's', '--tx': (i % 2 ? -1 : 1) * (6 + i * 2) + '%', '--ty': (i % 3 ? 1 : -1) * (8 + i) + '%', background: cols[i % cols.length] }
+      }))));
+    }
+    return el;
+  };
+
+  // Mixes two #rrggbb colours: t = 0 gives a, t = 1 gives b.
+  const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  TS.INK = '#1d1a2f';
+  // The main colour of the background: the solid colour, or the first gradient colour.
+  const baseColor = bg => (bg.type === 'gradient' ? bg.colors[0] : bg.color);
+
+  // CSS custom properties that every themed surface reads.
+  // Boxes are flat: "solid" is a white card, "glass" (shown as Tinted) is a solid shade of the background,
+  // "outline" is a see-through box with a thick outline. Solid and tinted cards get an ink outline and a hard shadow.
+  TS.themeVars = function (theme) {
+    const lightText = luminance(theme.text) > 0.5;
+    const font = TS.font(theme.font);
+    const ink = TS.INK;
+    const v = {
+      '--q-font': font.stack, '--fs': font.scale, '--q-text': theme.text, '--q-accent': theme.accent,
+      '--q-accent-fg': readableOn(theme.accent), '--q-radius': (theme.radius / 12) + 'cqw', '--q-ink': ink,
+      '--card-shadow': `.45cqw .45cqw 0 ${ink}`, '--hud-shadow': `3px 3px 0 ${ink}`, '--card-border': ink
+    };
+    if (theme.card === 'solid') Object.assign(v, { '--card-bg': '#ffffff', '--card-fg': ink });
+    else if (theme.card === 'outline') Object.assign(v, {
+      '--card-bg': 'transparent', '--card-border': theme.text, '--card-fg': theme.text, '--card-shadow': 'none', '--hud-shadow': 'none'
+    });
+    else {
+      const base = TS.isHex(baseColor(theme.bg)) ? baseColor(theme.bg) : '#222244';
+      Object.assign(v, { '--card-bg': lightText ? mix(base, '#000000', 0.32) : mix(base, '#ffffff', 0.62), '--card-fg': theme.text });
+    }
+    theme.answerColors.forEach((c, i) => { v['--a' + i] = c; v['--a' + i + '-fg'] = readableOn(c); });
+    return v;
+  };
+  TS.answerStyle = (theme, i) => ({ '--c': theme.answerColors[i % 6], '--fg': readableOn(theme.answerColors[i % 6]) });
+
+  TS.applyPreset = function (quiz, presetId) {
+    const p = TS.PRESETS.find(x => x.id === presetId);
+    if (p) quiz.theme = clone(p.theme);
+  };
+  TS.randomTheme = function () {
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const p = clone(pick(TS.PRESETS).theme);
+    const grad = pick(TS.GRADIENTS);
+    p.preset = 'custom';
+    // Mostly flat colour backgrounds; now and then a gradient.
+    p.bg.colors = grad.slice();
+    p.bg.angle = pick([90, 120, 135, 160, 180, 220]);
+    if (Math.random() < 0.8) { p.bg.type = 'solid'; p.bg.color = pick(TS.SOLIDS); p.text = luminance(p.bg.color) > 0.5 ? '#1b1530' : '#ffffff'; }
+    else { p.bg.type = 'gradient'; p.text = luminance(grad[0]) + luminance(grad[1]) > 1.1 ? '#1b1530' : '#ffffff'; }
+    p.bg.pattern = pick(TS.PATTERNS).id;
+    p.bg.animated = Math.random() < 0.5;
+    p.font = pick(TS.FONTS).name;
+    p.answerColors = pick(TS.PALETTES).colors.slice();
+    p.card = pick(['solid', 'solid', 'glass', 'outline']);
+    p.radius = pick([6, 14, 20, 28]);
+    return p;
+  };
+
+  const hex = (v, d) => (TS.isHex(v) ? v.toLowerCase() : d);
+  // Fills anything missing from the named preset, so a file may say just {"preset": "space"}.
+  TS.normalizeTheme = function (t) {
+    const named = t && TS.PRESETS.find(p => p.id === t.preset);
+    const d = clone((named || TS.PRESETS[0]).theme);
+    if (!t || typeof t !== 'object') return d;
+    const bg = t.bg && typeof t.bg === 'object' ? t.bg : {};
+    const num = (v, dv, lo, hi) => (v === undefined || v === null || v === '' || isNaN(Number(v)) ? dv : TS.clamp(Number(v), lo, hi));
+    return {
+      preset: typeof t.preset === 'string' ? t.preset : 'custom',
+      font: TS.FONTS.some(f => f.name === t.font) ? t.font : d.font,
+      text: hex(t.text, d.text), accent: hex(t.accent, d.accent),
+      card: ['glass', 'solid', 'outline'].includes(t.card) ? t.card : d.card,
+      radius: num(t.radius, d.radius, 0, 40),
+      answerColors: d.answerColors.map((c, i) => hex(Array.isArray(t.answerColors) ? t.answerColors[i] : null, c)),
+      bg: {
+        type: ['gradient', 'solid', 'image'].includes(bg.type) ? bg.type : d.bg.type,
+        color: hex(bg.color, d.bg.color),
+        colors: [0, 1].map(i => hex(Array.isArray(bg.colors) ? bg.colors[i] : null, d.bg.colors[i])),
+        angle: num(bg.angle, d.bg.angle, 0, 360),
+        image: typeof bg.image === 'string' ? bg.image : d.bg.image,
+        dim: num(bg.dim, d.bg.dim, 0, 0.9),
+        blur: num(bg.blur, d.bg.blur, 0, 20),
+        pattern: TS.PATTERNS.some(p => p.id === bg.pattern) ? bg.pattern : d.bg.pattern,
+        animated: typeof bg.animated === 'boolean' ? bg.animated : d.bg.animated
+      }
+    };
+  };
+})(window.TS);

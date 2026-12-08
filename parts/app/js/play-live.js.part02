@@ -1,0 +1,132 @@
+    s.append(h('div', { class: 'intro-wrap' },
+      h('div', { class: 'intro-tags' },
+        h('span', { class: 'pill big' }, `Question ${S.qi + 1} of ${S.order.length}`),
+        q.points === 'double' && h('span', { class: 'pill big accent' }, icon('star'), 'Double points!')),
+      h('div', { class: 'intro-q card' + K.lenCls(q.text) }, q.text),
+      h('div', { class: 'intro-bar' }, h('i', { style: { animationDuration: ms + 'ms' } }))));
+    publish({ phase: 'intro', n: S.qi + 1, text: q.text, double: q.points === 'double' });
+    S.onNext = showQuestion;
+    K.later(showQuestion, ms);
+  }
+  function showSlide() {
+    const q = curQ();
+    S.phase = 'slide';
+    K.renderHud();
+    const s = K.frame('info');
+    s.append(K.slideContent(q, K.nextButton()));
+    publish({ phase: 'slide', text: q.text });
+    S.onNext = next;
+  }
+
+  function showQuestion() {
+    const q = curQ();
+    S.phase = 'answer';
+    K.renderHud();
+    const s = K.frame('question');
+    const c = h('div', { class: 's-content type-' + q.type + (q.image ? '' : ' no-media') });
+    const qCard = h('div', { class: 's-question card' + K.lenCls(q.text) }, q.text);
+    if (q.image) c.append(qCard);
+    const mid = h('div', { class: 's-mid' });
+    const timer = K.timerRing(q.time);
+    S.lv.media = h('div', { class: 's-media' + (q.image ? ' has-img fit-' + q.imageFit : ' center') }, q.image ? h('img', { src: q.image, alt: '' }) : qCard);
+    S.lv.counter = h('b', {}, '0');
+    S.lv.side = h('div', { class: 's-side' }, h('button', { class: 'p-btn round lv-answered', onclick: reveal, 'data-tip': 'Stop and show the answer (Enter)' },
+      S.lv.counter, h('span', {}, 'answers')));
+    mid.append(timer.el, S.lv.media, S.lv.side);
+    c.append(mid);
+    let answers = [];
+    if (q.type === 'choice' || q.type === 'truefalse') {
+      S.lv.grid = K.answerGrid(q, { readonly: true });
+      answers = Array.from(S.lv.grid.children).map(b => ({ ai: Number(b.dataset.ai), text: q.answers[Number(b.dataset.ai)].text }));
+      c.append(S.lv.grid);
+    } else {
+      S.lv.grid = null;
+      c.append(h('div', { class: 's-typed-play card group' }, icon('phone'), 'Type your answer on your phone!'));
+    }
+    s.append(c);
+    S.lv.seq += 1;
+    S.lv.answers = new Map();
+    publish({ phase: 'question', q: S.lv.seq, n: S.qi + 1, type: q.type, text: q.text, answers, time: q.time, double: q.points === 'double' });
+    S.onNext = reveal;
+    K.startTimer(q.time, reveal, timer);
+  }
+
+  function onAnswer(d) {
+    if (!S || S.phase !== 'answer' || d.q !== S.lv.seq || S.lv.answers.has(d.id) || !S.players.some(p => p.id === d.id)) return;
+    S.lv.answers.set(d.id, d);
+    S.lv.counter.textContent = S.lv.answers.size;
+    S.lv.counter.classList.remove('bump'); void S.lv.counter.offsetWidth; S.lv.counter.classList.add('bump');
+    if (S.lv.answers.size >= S.players.length) K.later(reveal, 700);
+  }
+
+  function isRight(q, answer) {
+    if (q.type === 'typed') return typeof answer === 'string' && TS.answerMatches(answer, q.accepted);
+    return Number.isInteger(answer) && !!(q.answers[answer] && q.answers[answer].correct);
+  }
+
+  function reveal() {
+    if (!S || S.phase !== 'answer') return;
+    K.stopTimer();
+    S.phase = 'reveal';
+    const q = curQ();
+    const base = TS.POINTS[q.points];
+    const counts = {};
+    let right = 0;
+    S.players.forEach(p => {
+      const a = S.lv.answers.get(p.id);
+      p.gain = 0;
+      p.last = a ? (isRight(q, a.answer) ? 'right' : 'wrong') : 'none';
+      if (a && Number.isInteger(a.answer)) counts[a.answer] = (counts[a.answer] || 0) + 1;
+      if (p.last === 'right') {
+        right++;
+        p.streak++;
+        p.gain = K.speedPoints(base, a.ms, q.time * 1000, p.streak);
+        p.score += p.gain;
+      } else p.streak = 0;
+    });
+    if (S.lv.grid) {
+      K.markAnswers(S.lv.grid, q, null);
+      TS.$$('.s-answer', S.lv.grid).forEach(b => b.append(h('span', { class: 'lv-tally' }, icon('users'), counts[Number(b.dataset.ai)] || 0)));
+    }
+    K.state().timer.done(true);
+    const n = S.players.length;
+    const card = h('div', { class: 'result card' });
+    TS.append(card, [
+      h('div', { class: 'r-head' }, icon('users'), `${right} of ${n} got it right`),
+      h('div', { class: 'r-answer' }, 'Answer: ', h('b', {}, K.correctText(q))),
+      q.note && h('p', { class: 'note' }, icon('info'), q.note)]);
+    if (q.image) { S.lv.media.innerHTML = ''; S.lv.media.className = 's-media center'; S.lv.media.append(card); }
+    else { S.lv.media.classList.add('stack'); S.lv.media.append(card); }
+    S.lv.side.innerHTML = '';
+    S.lv.side.append(K.nextButton());
+    TS.sound.play('reveal');
+    publish({ phase: 'reveal', answer: K.correctText(q), right, players: n }, privates(p => ({
+      result: p.last, gain: p.gain, streak: p.streak
+    })));
+    S.onNext = next;
+  }
+  // Each phone's own score and place, plus anything extra.
+  function privates(extra) {
+    const out = {};
+    // Players on the same score share a place.
+    K.ranked().forEach(p => {
+      const rank = 1 + S.players.filter(o => o.score > p.score).length;
+      out[p.id] = Object.assign({ score: p.score, rank, of: S.players.length }, extra ? extra(S.players[p.i]) : {});
+    });
+    return out;
+  }
+
+  function next() {
+    if (S.qi >= S.order.length - 1) return end();
+    const go = () => { S.qi++; showIntro(); };
+    if (S.phase === 'reveal' && S.quiz.settings.leaderboard && S.players.length > 1) {
+      publish({ phase: 'board' }, privates());
+      return K.showBoard(go);
+    }
+    go();
+  }
+  function end() {
+    publish({ phase: 'end' }, privates());
+    K.showEnd();
+  }
+})(window.TS);

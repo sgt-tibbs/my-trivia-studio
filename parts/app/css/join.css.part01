@@ -1,0 +1,83 @@
+/* Trivia Studio - the phone page for Live games (join.html). Phone-first; uses the quiz theme's variables.
+   Flat cartoon look like the rest of the app: ink outlines and hard offset shadows, no blur or glow. */
+body.jn-body {
+  min-height: 100vh; min-height: 100dvh; margin: 0; overflow-x: hidden; position: relative;
+  color: var(--q-text, #fff); font-family: var(--q-font, 'Poppins', sans-serif); background: #2a1a6b;
+}
+body.jn-body > .bg { position: fixed; }
+#jn { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.jn-body .card, .jn-card, .jn-top > span, .jn-tag {
+  background: var(--card-bg, #fff); color: var(--card-fg, #1d1a2f); border: 2.5px solid var(--card-border, #1d1a2f);
+  box-shadow: var(--hud-shadow, 3px 3px 0 #1d1a2f);
+}
+.jn-top { display: flex; justify-content: space-between; gap: 8px; padding: max(12px, env(safe-area-inset-top)) 14px 0; }
+.jn-top > span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 99px; font-weight: 700; font-size: 15px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jn-top .ico { flex: none; color: var(--q-accent); }
+.jn-score { font-variant-numeric: tabular-nums; }
+.jn-screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px 18px max(24px, env(safe-area-inset-bottom)); text-align: center; animation: jnIn .35s ease both; }
+.jn-screen h1 { margin: 0; font-size: 34px; line-height: 1.1; }
+.jn-screen p { margin: 0; font-size: 17px; opacity: .92; max-width: 30ch; }
+.jn-huge { font-size: 46px !important; }
+.jn-icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--q-accent); color: var(--q-accent-fg); font-size: 42px; border: 3px solid var(--q-ink, #1d1a2f); box-shadow: 5px 5px 0 var(--q-ink, #1d1a2f); animation: jnPop .5s ease both; }
+
+/* Join form */
+.jn-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 6px; }
+.jn-logo span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: #ffd23f; color: #1d1a2f; font: 700 40px/1 'Fredoka', 'Poppins', sans-serif; border: 3px solid #1d1a2f; box-shadow: 5px 5px 0 #1d1a2f; transform: rotate(-6deg); }
+.jn-logo b { font-size: 24px; }
+.jn-card { width: min(100%, 380px); display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 22px; box-shadow: 6px 6px 0 var(--q-ink, #1d1a2f); }
+.jn-input { width: 100%; padding: 15px 16px; border: 2.5px solid #1d1a2f; border-radius: 14px; outline: none; background: #fff; color: #1d1a2f; font: 700 20px 'Inter', sans-serif; text-align: center; }
+.jn-input:focus { box-shadow: 4px 4px 0 var(--q-accent); }
+.jn-input.pin { font-size: 28px; letter-spacing: .2em; }
+.jn-input.big { font-size: 22px; }
+.jn-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 15px 18px; border: 2.5px solid var(--q-ink, #1d1a2f); border-radius: 14px; background: var(--q-accent); color: var(--q-accent-fg); font: 800 20px var(--q-font); cursor: pointer; box-shadow: 4px 4px 0 var(--q-ink, #1d1a2f); }
+.jn-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--q-ink, #1d1a2f); }
+.jn-btn:disabled { opacity: .6; }
+.done .jn-btn { width: auto; }
+.jn-error { min-height: 1.3em; color: #fff; font: 600 15px 'Inter', sans-serif; }
+.jn-error:not(:empty) { padding: 8px 10px; border-radius: 10px; background: #ef4444; border: 2px solid #1d1a2f; }
+
+/* Waiting */
+.jn-dots { display: flex; gap: 10px; margin-top: 6px; }
+.jn-dots i { width: 13px; height: 13px; border-radius: 50%; background: currentColor; opacity: .45; animation: jnBlink 1.2s ease infinite; }
+.jn-dots i:nth-child(2) { animation-delay: .2s; }
+.jn-dots i:nth-child(3) { animation-delay: .4s; }
+.jn-tag { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 99px; font-weight: 700; }
+.jn-tag.accent { background: var(--q-accent); color: var(--q-accent-fg); border-color: var(--q-ink, #1d1a2f); }
+.jn-q { margin: 0; max-width: 32ch; font-size: 26px; line-height: 1.25; }
+.jn-q.small { font-size: 18px; opacity: .95; }
+
+/* Answering */
+.jn-screen.question { justify-content: flex-start; padding-top: 12px; }
+.jn-bar { width: 100%; height: 12px; border-radius: 99px; background: #fff; border: 2px solid var(--q-ink, #1d1a2f); overflow: hidden; flex: none; }
+.jn-bar i { display: block; height: 100%; width: 100%; background: var(--q-accent); transition: width .2s linear; }
+.jn-tiles { flex: 1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 52vh; }
+.jn-tiles.n2 { grid-template-columns: 1fr; }
+.jn-tiles.n3 .jn-tile:last-child { grid-column: span 2; }
+.jn-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px 10px;
+  border: 3px solid var(--q-ink, #1d1a2f); border-radius: 18px; background: var(--c); color: var(--fg); cursor: pointer;
+  font: 700 18px/1.2 var(--q-font); box-shadow: 5px 5px 0 var(--q-ink, #1d1a2f); overflow-wrap: anywhere;
+}
+.jn-tile:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--q-ink, #1d1a2f); }
+.jn-tile .shape { width: 46px; height: 46px; }
+.jn-tile svg { width: 46px; height: 46px; }
+.question.typed .jn-card { margin-top: auto; margin-bottom: auto; }
+
+/* Results */
+.result.right .jn-icon { background: #22c55e; color: #fff; }
+.result.wrong .jn-icon { background: #ef4444; color: #fff; }
+.result.none .jn-icon { background: #64748b; color: #fff; }
+.jn-gain { padding: 6px 22px; border-radius: 99px; background: #fff; color: #16a34a; border: 2.5px solid #1d1a2f; box-shadow: 3px 3px 0 #1d1a2f; font-size: 30px; font-weight: 800; animation: jnPop .5s .15s ease both; }
+.jn-rankline { margin-top: 8px; padding: 8px 18px; border-radius: 99px; background: #fff; color: #1d1a2f; border: 2.5px solid #1d1a2f; font-weight: 700; }
+.jn-place { font-size: 84px; font-weight: 800; line-height: 1; animation: jnPop .6s ease both; }
+.jn-points { padding: 8px 20px; border-radius: 99px; background: var(--q-accent); color: var(--q-accent-fg); border: 2.5px solid var(--q-ink, #1d1a2f); box-shadow: 3px 3px 0 var(--q-ink, #1d1a2f); font-size: 20px; font-weight: 800; }
+
+/* Offline banner */
+body.jn-offline::after {
+  content: 'Reconnecting…'; position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 10; transform: translateX(-50%);
+  padding: 8px 16px; border-radius: 99px; background: #ffd23f; color: #1d1a2f; border: 2.5px solid #1d1a2f; box-shadow: 3px 3px 0 #1d1a2f; font: 600 14px 'Inter', sans-serif;
+}
+@keyframes jnIn { from { opacity: 0; transform: translateY(14px); } }
+@keyframes jnPop { 0% { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes jnBlink { 50% { opacity: 1; transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

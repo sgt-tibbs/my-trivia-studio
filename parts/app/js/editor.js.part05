@@ -1,0 +1,141 @@
+      field('Accent', h('div', { class: 'row' }, colorInput(t.accent, v => { t.accent = v; live(); }, 'Accent color'), h('span', { class: 'hint' }, 'The timer and highlights'))),
+      field('Answer colors', h('div', {},
+        h('div', { class: 'row' }, t.answerColors.map((c, i) => colorInput(c, v => { t.answerColors[i] = v; live(); }, 'Answer ' + (i + 1)))),
+        h('div', { class: 'palette-row' }, TS.PALETTES.map(p => h('button', {
+          class: 'palette', 'data-tip': p.name + ' palette', 'aria-label': p.name,
+          onclick: () => { t.answerColors = p.colors.slice(); t.preset = 'custom'; full(); }
+        }, p.colors.slice(0, 4).map(c => h('i', { style: { background: c } })))))))));
+
+    body.append(section('Boxes',
+      field('Style', seg([['solid', 'White'], ['glass', 'Tinted'], ['outline', 'Outline']], t.card, v => { t.card = v; t.preset = 'custom'; full(); })),
+      field('Rounded corners', range(0, 40, 1, t.radius, v => { t.radius = v; live(); }, v => (v === 0 ? 'square' : v)))));
+
+    async function pickBgImage() {
+      const f = await TS.pickFile('image/*');
+      if (!f) return;
+      try { bg.image = await TS.readImageFile(f, 2000); bg.type = 'image'; t.preset = 'custom'; full(); }
+      catch (e) { TS.toast(e.message, { kind: 'error' }); }
+    }
+    async function pickBgUrl() {
+      const url = await TS.prompt('Background from the web', { label: 'Paste the image address', placeholder: 'https://…', ok: 'Use image' });
+      if (!url) return;
+      if (!(await TS.checkImageUrl(url))) { TS.toast('Could not load an image from that address.', { kind: 'error' }); return; }
+      bg.image = url; bg.type = 'image'; t.preset = 'custom'; full();
+    }
+  }
+
+  function gamePanel(body) {
+    const s = quiz.settings;
+    const title = h('input', { class: 'input', value: quiz.title, maxlength: 120 });
+    title.addEventListener('input', () => { quiz.title = title.value; els.title.value = title.value; changed(); });
+    const desc = h('textarea', { class: 'input', rows: 3, maxlength: 600, value: quiz.description, placeholder: 'What is this quiz about?' });
+    desc.addEventListener('input', () => { quiz.description = desc.value; changed(); });
+    const set = k => v => { s[k] = v; changed({ now: true }); };
+
+    const board = TS.isBoard(quiz);
+    body.append(
+      section('Game style',
+        h('div', { class: 'style-pick' },
+          h('button', { class: 'style-opt' + (board ? '' : ' on'), onclick: () => setStyle('quiz') }, icon('list'), h('b', {}, 'Quiz'), h('small', {}, 'Questions one after another')),
+          h('button', { class: 'style-opt' + (board ? ' on' : ''), onclick: () => setStyle('board') }, icon('board'), h('b', {}, 'Board'), h('small', {}, 'Jeopardy-style topics and points'))),
+        h('div', { class: 'hint' }, board ? 'Teams pick a topic and a points value; used squares grey out. Change topics and points on the board (left list, "The board").'
+          : 'Play it Solo, as a Group on one screen, Live on phones, or as a Slideshow.')),
+      section('About this quiz', field('Title', title), field('Description', desc, 'Shown on the start screen.')),
+      section('Gameplay',
+        toggle('Speed bonus', s.speedBonus, set('speedBonus'), 'Faster answers score more (solo play)'),
+        toggle('Shuffle question order', s.shuffleQuestions, set('shuffleQuestions')),
+        toggle('Shuffle answer order', s.shuffleAnswers, set('shuffleAnswers')),
+        toggle('Sound effects', s.sounds, set('sounds')),
+        toggle('Leaderboard between questions', s.leaderboard, set('leaderboard'), 'Group play, with 2 or more players')),
+      section('Save and share',
+        h('div', { class: 'col' },
+          h('button', { class: 'btn', onclick: () => { E.flush(); TS.exportQuiz(quiz); TS.toast('Quiz file downloaded', { kind: 'ok' }); } }, icon('download'), 'Export quiz file'),
+          h('button', { class: 'btn', onclick: duplicateQuiz }, icon('copy'), 'Make a copy of this quiz')),
+        h('div', { class: 'hint' }, 'Your work saves by itself in this browser. Export a file to keep a backup or to open the quiz on another computer (use Import on the My quizzes page).')),
+      section('Keyboard shortcuts', h('div', { class: 'keys' },
+        [['Ctrl + Z / Ctrl + Y', 'Undo / redo'], ['Ctrl + D', 'Duplicate question'], ['Ctrl + Enter', 'Preview question'], ['↑ / ↓', 'Previous / next question'], ['Ctrl + V', 'Paste an image'], ['Delete', 'Delete question']]
+          .map(([k, v]) => h('div', { class: 'key-row' }, h('kbd', {}, k), h('span', {}, v))))),
+      section('Danger zone', h('button', { class: 'btn danger-ghost', onclick: deleteQuiz }, icon('trash'), 'Delete this quiz')));
+  }
+
+  async function duplicateQuiz() {
+    E.flush();
+    const copy = TS.clone(quiz);
+    copy.id = TS.uid(); copy.title = quiz.title + ' (copy)'; copy.createdAt = copy.updatedAt = Date.now();
+    await TS.store.put(copy);
+    TS.toast('Copy saved', { kind: 'ok', action: { label: 'Open it', fn: () => opts.onOpen && opts.onOpen(copy.id) } });
+  }
+  async function deleteQuiz() {
+    if (!(await TS.confirm('Delete this quiz?', `"${quiz.title}" will be removed from this browser. Export it first if you want a backup.`, { ok: 'Delete', danger: true }))) return;
+    const id = quiz.id;
+    save.cancel(); els.dirty = false; histDirty = false;
+    await TS.store.remove(id);
+    TS.toast('Quiz deleted');
+    if (opts.onExit) opts.onExit();
+  }
+
+  /* ---------- Board games ---------- */
+  function setStyle(style) {
+    if (style === (TS.isBoard(quiz) ? 'board' : 'quiz')) return;
+    if (style === 'board') {
+      const fresh = !quiz.board;
+      TS.makeBoard(quiz);
+      sortBoard();
+      view = 'board';
+      const loose = quiz.questions.filter(q => !q.cell).length;
+      TS.toast(fresh ? 'Your questions are on a board now. Rename the topics and move questions as you like.' : 'Back to the board.', { ms: 5000 });
+      if (loose) TS.toast(`${loose} question${loose === 1 ? ' is' : 's are'} not on the board (info slides never are). ${loose === 1 ? 'It is' : 'They are'} kept, at the end of the list.`, { ms: 6000 });
+    } else {
+      quiz.style = 'quiz';
+      view = 'question';
+      TS.toast('Back to a normal quiz. The board is remembered if you switch again.');
+    }
+    sel = TS.clamp(sel, 0, quiz.questions.length - 1);
+    changed({ now: true });
+    renderRail(); renderStage(); renderInspector();
+  }
+  // Keep board questions in board order (topic by topic, top to bottom); questions off the board go last.
+  function sortBoard() {
+    const keep = quiz.questions[sel];
+    const rank = q => (q.cell ? q.cell.c * 100 + q.cell.r : 10000);
+    quiz.questions = quiz.questions.map((q, i) => ({ q, i })).sort((a, b) => rank(a.q) - rank(b.q) || a.i - b.i).map(x => x.q);
+    sel = Math.max(0, quiz.questions.indexOf(keep));
+  }
+  function showBoardView() {
+    pushHistory();
+    view = 'board';
+    renderRail(); renderStage(); renderInspector();
+  }
+  function stageTop() {
+    const q = cur();
+    return h('div', { class: 'stage-top' },
+      h('button', { class: 'btn sm', onclick: () => showBoardView() }, icon('left'), 'Back to the board'),
+      h('span', { class: 'stage-crumb' }, q.cell ? TS.cellLabel(quiz, q) : 'Not on the board'));
+  }
+  function cellSection(q) {
+    const b = quiz.board;
+    const topic = h('select', { class: 'input', 'aria-label': 'Topic' },
+      h('option', { value: '-1' }, 'Not on the board'),
+      b.categories.map((c, i) => h('option', { value: String(i) }, c || 'Topic ' + (i + 1))));
+    const row = h('select', { class: 'input', 'aria-label': 'Points', disabled: !q.cell }, b.values.map((v, i) => h('option', { value: String(i) }, v + ' points')));
+    topic.value = q.cell ? String(q.cell.c) : '-1';
+    if (q.cell) row.value = String(q.cell.r);
+    const moveTo = (c, r) => {
+      if (c < 0) q.cell = null;
+      else {
+        if (r == null) { r = q.cell ? q.cell.r : 0; const free = b.values.findIndex((_, j) => !TS.cellQuestion(quiz, c, j)); if (TS.cellQuestion(quiz, c, r) && free >= 0) r = free; }
+        const other = TS.cellQuestion(quiz, c, r);
+        if (other && other !== q) other.cell = q.cell ? { c: q.cell.c, r: q.cell.r } : null;
+        q.cell = { c, r };
+        if (other && other !== q) TS.toast(other.cell ? 'Swapped places with the question that was there.' : 'The question that was there is now off the board.');
+      }
+      sortBoard(); changed({ now: true }); renderRail(); renderStage(); renderInspector();
+    };
+    topic.addEventListener('change', () => moveTo(Number(topic.value), null));
+    row.addEventListener('change', () => moveTo(q.cell.c, Number(row.value)));
+    return section('On the board',
+      h('div', { class: 'cell-pick' }, field('Topic', topic), field('Points', row)),
+      h('div', { class: 'hint' }, 'Teams win these points for a right answer. If the square is taken, the two questions swap.'));
+  }
+
+  // The right-hand panel while the board itself is on screen.

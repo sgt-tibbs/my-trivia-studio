@@ -1,0 +1,149 @@
+    def host_end(self, data):
+        g = self.host_game(data)
+        if g:
+            with g.cond:
+                g.closed = True
+                g.cond.notify_all()
+            print(f"  Game {g.pin} ended")
+        self.reply(200, {"ok": True})
+
+    def host_events(self, qs):
+        g = self.host_game(qs)
+        if not g:
+            return self.fail(404, "Game not found")
+        try:
+            last = int(self.headers.get("Last-Event-ID") or 0)
+        except ValueError:
+            last = 0
+        self.sse_start()
+        with g.cond:
+            players = [{"id": pid, "name": p["name"]} for pid, p in g.players.items()]
+        self.sse("hello", {"players": players})
+        while True:
+            with g.cond:
+                g.cond.wait_for(lambda: len(g.events) > last or g.closed, timeout=PING_SECONDS)
+                new, closed = g.events[last:], g.closed
+            if closed:
+                return
+            if not new:
+                self.ping()
+                continue
+            for etype, edata in new:
+                last += 1
+                self.sse(etype, edata, last)
+
+    # ---------- players ----------
+    def join(self, data):
+        g = self.game(str(data.get("pin", "")).replace(" ", ""))
+        if not g:
+            return self.fail(404, "No game with that PIN. Check the number on the big screen.")
+        name = " ".join(str(data.get("name", "")).split())[:16]
+        if not name:
+            return self.fail(400, "Type a nickname first.")
+        with g.cond:
+            if any(p["name"].lower() == name.lower() for p in g.players.values()):
+                return self.fail(409, "Someone already has that name. Try another.")
+            if len(g.players) >= MAX_PLAYERS:
+                return self.fail(409, "This game is full.")
+            pid, token = secrets.token_hex(4), secrets.token_urlsafe(12)
+            g.players[pid] = {"name": name, "token": token}
+            g.push("join", {"id": pid, "name": name})
+        g.touched = time.time()
+        print(f"  {name} joined game {g.pin}")
+        self.reply(200, {"ok": True, "id": pid, "token": token, "name": name})
+
+    def player(self, g, pid, token):
+        p = g.players.get(str(pid))
+        return p if p and secrets.compare_digest(str(token or ""), p["token"]) else None
+
+    def answer(self, data):
+        g = self.game(data.get("pin"))
+        if not g:
+            return self.fail(404, "The game has ended.")
+        pid = str(data.get("id"))
+        with g.cond:
+            if not self.player(g, pid, data.get("token")):
+                return self.fail(403, "You are not in this game.")
+            if g.q_index is None or data.get("q") != g.q_index:
+                return self.fail(409, "Too late for that one.")
+            if pid in g.answered:
+                return self.fail(409, "You already answered.")
+            g.answered.add(pid)
+            ms = int((time.time() - g.q_started) * 1000)
+            answer = data.get("answer")
+            if isinstance(answer, str):
+                answer = answer[:80]
+            elif not isinstance(answer, int):
+                answer = None
+            g.push("answer", {"id": pid, "q": g.q_index, "answer": answer, "ms": ms})
+        self.reply(200, {"ok": True})
+
+    def play_events(self, qs):
+        g = self.game(qs.get("pin"))
+        if not g:
+            return self.fail(404, "The game has ended.")
+        pid = qs.get("id", "")
+        p = self.player(g, pid, qs.get("token"))
+        if not p:
+            return self.fail(403, "You are not in this game.")
+        self.sse_start()
+        seen = -1
+        while True:
+            with g.cond:
+                g.cond.wait_for(lambda: g.version != seen or g.closed or pid not in g.players, timeout=PING_SECONDS)
+                gone, closed, version = pid not in g.players, g.closed, g.version
+                state = {"public": g.public, "private": g.private.get(pid, {}), "you": {"name": p["name"]},
+                         "answered": pid in g.answered}
+            if gone:
+                self.sse("kicked", {})
+                return
+            if closed:
+                self.sse("ended", {})
+                return
+            if version == seen:
+                self.ping()
+                continue
+            seen = version
+            self.sse("state", state)
+
+
+class Server(ThreadingHTTPServer):
+    """One server per port. On Windows, address reuse would let a second copy share the port
+    and steal half the requests, so the port is taken exclusively there instead."""
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def main():
+    sys.stdout.reconfigure(line_buffering=True)
+    port = PORT
+    if "--port" in sys.argv:
+        port = int(sys.argv[sys.argv.index("--port") + 1])
+    try:
+        server = Server(("0.0.0.0", port), Handler)
+    except OSError:
+        print(f"\nPort {port} is busy: the live server is probably already running in another window.")
+        print("Close the other window first, or start this one with --port 8766.\n")
+        return 1
+    ips = lan_addresses()
+    print("\n  Trivia Studio live server is running.  Keep this window open while you play.\n")
+    print("  1. Open Trivia Studio as usual, press Play and choose 'Live, on phones'.")
+    print("  2. Players open this address on their phones (same Wi-Fi as this computer):")
+    for ip in ips or ["<this computer's IP address>"]:
+        print(f"        http://{ip}:{port}/join")
+    print("\n  If Windows asks whether to allow access, allow it on private networks.")
+    print("  To stop: close this window or press Ctrl+C.\n")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n  Stopped.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

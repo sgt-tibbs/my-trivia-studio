@@ -1,0 +1,95 @@
+/* Trivia Studio - quiz spreadsheets: the downloadable templates (.xlsx) and importing a filled-in sheet (.xlsx or .csv).
+   No libraries: an .xlsx file is a zip of XML files. Writing stores the files uncompressed; reading inflates them with the
+   browser's DecompressionStream. COLUMNS below is the one home for the spreadsheet columns: the "How to use" tab, the
+   cell hints and the importer are all built from it. Rows become the quiz shape in ../../_shared/quiz-format.md. */
+(function (TS) {
+  'use strict';
+
+  /* ---------- The columns ---------- */
+  const TYPE_NAMES = { choice: 'Multiple choice', truefalse: 'True or false', typed: 'Type answer', slide: 'Info slide' };
+  const ANSWER_HELP = 'Multiple choice: 2 to 6 answers, one per cell. Type answer: every answer you accept (other spellings, short forms). Leave empty for True or false and Info slides.';
+  const COLUMNS = {
+    type: { label: 'Type', width: 17, list: Object.values(TYPE_NAMES), names: ['type', 'questiontype', 'kind'],
+      help: 'Multiple choice, True or false, Type answer, or Info slide. Pick it from the list.' },
+    text: { label: 'Question', width: 46, names: ['question', 'questiontext', 'text'],
+      help: 'The question players see (for an Info slide: its title). Aim for under 120 characters.' },
+    a1: { label: 'Answer 1', width: 16, help: ANSWER_HELP }, a2: { label: 'Answer 2', width: 16, help: ANSWER_HELP },
+    a3: { label: 'Answer 3', width: 16, help: ANSWER_HELP }, a4: { label: 'Answer 4', width: 16, help: ANSWER_HELP },
+    a5: { label: 'Answer 5', width: 14, help: ANSWER_HELP }, a6: { label: 'Answer 6', width: 14, help: ANSWER_HELP },
+    correct: { label: 'Correct', width: 11, names: ['correct', 'correctanswer', 'correctanswers', 'right', 'rightanswer'],
+      help: 'Which answer is right. Multiple choice: its number, like 2 (or 1, 3 when more than one is right). True or false: True or False. Type answer and Info slide: leave empty.' },
+    time: { label: 'Seconds', width: 10, names: ['seconds', 'time', 'timer', 'timelimit'],
+      help: 'Time to answer: 5, 10, 20, 30, 45, 60, 90 or 120. Empty means 20 (30 for Type answer).' },
+    points: { label: 'Points', width: 11, list: ['Standard', 'Double', 'None'], names: ['points', 'score'],
+      help: 'Standard (1000), Double (2000) or None (0). Empty means Standard. In a board game the Value counts instead.' },
+    note: { label: 'Fun fact', width: 34, names: ['funfact', 'note', 'notes', 'fact', 'explanation'],
+      help: 'Optional: shown after the answer is revealed. For an Info slide: the text under the title.' },
+    topic: { label: 'Topic', width: 15, names: ['topic', 'category'],
+      help: 'Board game only: the topic (board column) this question sits under, like Animals. Up to 8 topics.' },
+    value: { label: 'Value', width: 9, names: ['value', 'boardvalue', 'pointvalue', 'worth'],
+      help: 'Board game only: what the square is worth, like 100, 200 or 300. Up to 8 values. Each Topic + Value pair is one square.' },
+    image: { label: 'Picture link', width: 24, names: ['picturelink', 'picture', 'image', 'imagelink', 'imageurl', 'pictureurl'],
+      help: 'Optional: the web address of a picture (https://...). You can also add pictures in the editor after importing.' }
+  };
+  for (let i = 1; i <= 6; i++) COLUMNS['a' + i].names = ['answer' + i, 'option' + i, 'choice' + i];
+  const ORDER = {
+    quiz: ['type', 'text', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'correct', 'time', 'points', 'note', 'image', 'topic', 'value'],
+    board: ['topic', 'value', 'type', 'text', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'correct', 'time', 'note', 'image']
+  };
+  const SETTINGS = {
+    title: { label: 'Quiz title', names: ['quiztitle', 'title', 'name'], help: 'Shown on the start screen and in your quiz list.' },
+    description: { label: 'Description', names: ['description', 'subtitle'], help: 'Optional: one line under the title.' },
+    style: { label: 'Game style', names: ['gamestyle', 'style', 'mode'], list: ['Quiz', 'Board game'],
+      help: 'Quiz: questions in order (Solo, Group, Live on phones, Slideshow). Board game: a Jeopardy-style board; fill Topic and Value on every question.' },
+    theme: { label: 'Theme', names: ['theme', 'look', 'preset'], help: 'The look. Pick one from the list; you can change it later in the Theme tab.' }
+  };
+  const norm = s => String(s == null ? '' : s).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
+
+  /* ---------- Template content ---------- */
+  const EXAMPLES = {
+    quiz: [
+      { type: 'slide', text: 'Welcome to my quiz!', note: 'Five quick questions. Get ready!' },
+      { type: 'choice', text: 'Which planet is known as the Red Planet?', a: ['Venus', 'Mars', 'Jupiter', 'Saturn'], correct: 2, time: 20, points: 'Standard', note: 'Iron oxide (rust) in its soil makes Mars look red.' },
+      { type: 'choice', text: 'Which of these are mammals?', a: ['Dolphin', 'Shark', 'Bat', 'Salmon'], correct: '1, 3', time: 30, points: 'Standard', note: 'Dolphins and bats feed their babies milk.' },
+      { type: 'truefalse', text: 'An octopus has three hearts.', correct: 'True', time: 10, points: 'Standard', note: 'Two pump blood to the gills, one to the rest of the body.' },
+      { type: 'typed', text: 'What is the chemical symbol for gold?', a: ['Au'], time: 30, points: 'Double', note: 'It comes from aurum, the Latin word for gold.' },
+      { type: 'choice', text: 'How many continents are there?', a: ['5', '6', '7', '8'], correct: 3, time: 20, points: 'Standard' }
+    ],
+    board: [
+      { topic: 'Animals', value: 100, type: 'choice', text: 'Which animal is called the King of the Jungle?', a: ['Lion', 'Tiger', 'Elephant', 'Gorilla'], correct: 1 },
+      { topic: 'Animals', value: 200, type: 'truefalse', text: 'A group of crows is called a murder.', correct: 'True' },
+      { topic: 'Animals', value: 300, type: 'typed', text: 'What is the fastest land animal?', a: ['Cheetah'], note: 'It can reach about 110 km/h in short bursts.' },
+      { topic: 'Space', value: 100, type: 'choice', text: 'Which planet is closest to the Sun?', a: ['Mercury', 'Venus', 'Earth', 'Mars'], correct: 1 },
+      { topic: 'Space', value: 200, type: 'truefalse', text: 'The Sun is a star.', correct: 'True' },
+      { topic: 'Space', value: 300, type: 'typed', text: 'What is the name of our galaxy?', a: ['Milky Way', 'The Milky Way'] },
+      { topic: 'Food', value: 100, type: 'choice', text: 'Which fruit is dried to make raisins?', a: ['Grapes', 'Plums', 'Cherries', 'Figs'], correct: 1 },
+      { topic: 'Food', value: 200, type: 'truefalse', text: 'Botanically, a tomato is a fruit.', correct: 'True', note: 'It grows from a flower and holds seeds.' },
+      { topic: 'Food', value: 300, type: 'typed', text: 'Which country does pizza come from?', a: ['Italy'] }
+    ]
+  };
+  const MODES = {
+    quiz: [
+      ['Solo', 'One player on this computer, with a timer and points. Good for practice.'],
+      ['Group, one screen', 'Show it on a projector or TV. Teams answer out loud or on paper; after each reveal you tap who got it right.'],
+      ['Live, on phones', 'Like Kahoot: everyone answers on their own phone. Double-click "Start live server" in the Trivia Studio folder first. Best for 10 or more people.'],
+      ['Slideshow', 'Like a presentation: you read each question, then click to reveal the answer. No scores.'],
+      ['Board game', 'Needs a Topic and a Value on every question and Game style set to Board game. The board game spreadsheet is set up for that.']
+    ],
+    board: [
+      ['Board game', 'The one this sheet is made for. Teams pick a topic and a value, you read that square\'s question and reveal the answer, then tap the team that got it. Played squares grey out.'],
+      ['Slideshow', 'Plays the same questions one after another like a presentation, with no board.'],
+      ['Solo, Group, Live', 'Set Game style to Quiz on the Quiz tab to play the questions in order in these modes instead.']
+    ]
+  };
+  function howToRows(kind) {
+    const board = kind === 'board';
+    const rows = [
+      [{ v: board ? 'Trivia Studio: board game spreadsheet' : 'Trivia Studio: quiz spreadsheet', s: 3 }],
+      [{ v: board
+        ? 'Write a Jeopardy-style board here, then import it into Trivia Studio. Each row on the Questions tab is one square: a topic, a value and its question.'
+        : 'Write your questions here, then import the file into Trivia Studio. Each row on the Questions tab becomes one question.', s: 7 }],
+      [],
+      [{ v: 'Steps', s: 4 }, { v: '', s: 4 }],
+      [{ v: '1', s: 6 }, { v: 'Open the Quiz tab (at the bottom) and type your quiz title. Pick a theme if you like.', s: 7 }],
+      [{ v: '2', s: 6 }, { v: board
+        ? 'Open the Questions tab. Replace the example rows with your own: one row per square. Give each row a Topic and a Value; every Topic + Value pair is one square on the board.'

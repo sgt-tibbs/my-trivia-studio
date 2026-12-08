@@ -1,0 +1,20 @@
+      r === 'right' && h('div', { class: 'jn-gain' }, '+' + (mine.gain || 0).toLocaleString()),
+      r === 'right' && mine.streak >= 2 && h('div', { class: 'jn-tag' }, icon('fire'), `${mine.streak} in a row`),
+      r !== 'right' && p.answer && h('p', {}, 'The answer: ', h('b', {}, p.answer)),
+      mine.rank && h('div', { class: 'jn-rankline' }, `You're in ${ordinal(mine.rank)} place`));
+  }
+  function showEnd(mine) {
+    const rank = mine.rank || 0;
+    screen('end',
+      h('div', { class: 'jn-icon' }, icon('trophy')),
+      h('p', {}, 'You finished'),
+      h('div', { class: 'jn-place' }, ordinal(rank)),
+      h('p', {}, `out of ${mine.of || 0}`),
+      h('div', { class: 'jn-points' }, (mine.score || 0).toLocaleString() + ' points'));
+    if (rank && rank <= 3 && TS.confetti) TS.confetti(['#ffd23f', '#ff4d6d', '#3a86ff', '#06d6a0']);
+  }
+
+  /* ---------- Start ---------- */
+  try { me = JSON.parse(sessionStorage.getItem(SAVE) || 'null'); } catch (e) { me = null; }
+  if (me && me.pin && me.id) { screen('lobby', dots()); connect(); } else showJoin();
+})(window.TS);

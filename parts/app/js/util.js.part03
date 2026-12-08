@@ -1,0 +1,115 @@
+    pop.style.left = TS.clamp(r.left + r.width / 2 - pw / 2, 8, innerWidth - pw - 8) + 'px';
+    requestAnimationFrame(() => pop.classList.add('in'));
+    const away = e => { if (!pop.contains(e.target) && !anchor.contains(e.target)) close(); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    setTimeout(() => { document.addEventListener('mousedown', away, true); document.addEventListener('keydown', key, true); });
+    function close() {
+      pop.remove();
+      document.removeEventListener('mousedown', away, true);
+      document.removeEventListener('keydown', key, true);
+      if (closeCurrentPop === close) closeCurrentPop = null;
+    }
+    closeCurrentPop = close;
+    return close;
+  };
+  // items: [{icon, label, desc, danger, onClick}]
+  TS.menu = function (anchor, items, opts) {
+    let close;
+    const list = items.filter(Boolean).map(it => TS.h('button', {
+      class: 'menu-item' + (it.danger ? ' danger' : ''),
+      onclick: e => { e.stopPropagation(); close(); it.onClick(); }
+    }, it.icon && TS.icon(it.icon), TS.h('span', { class: 'mi-text' }, TS.h('b', {}, it.label), it.desc && TS.h('small', {}, it.desc))));
+    close = TS.popover(anchor, list, opts);
+    return close;
+  };
+
+  /* ---------- Tooltips: any element with data-tip="..." ---------- */
+  let tipEl = null, tipFor = null;
+  function hideTip() { if (tipEl) tipEl.classList.remove('in'); tipFor = null; }
+  document.addEventListener('mouseover', e => {
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t) { hideTip(); return; }
+    if (t === tipFor) return;
+    tipFor = t;
+    if (!tipEl) { tipEl = TS.h('div', { class: 'tip' }); document.body.append(tipEl); }
+    tipEl.textContent = t.getAttribute('data-tip');
+    const r = t.getBoundingClientRect();
+    tipEl.style.left = '0px'; tipEl.style.top = '0px';
+    tipEl.classList.add('in');
+    const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+    let top = r.top - th - 8;
+    if (top < 6) top = r.bottom + 8;
+    tipEl.style.left = TS.clamp(r.left + r.width / 2 - tw / 2, 6, innerWidth - tw - 6) + 'px';
+    tipEl.style.top = top + 'px';
+  });
+  document.addEventListener('mousedown', hideTip, true);
+  document.addEventListener('scroll', hideTip, true);
+
+  /* ---------- Sound effects (synthesised, no files needed) ---------- */
+  TS.sound = {
+    enabled: true, ctx: null,
+    ensure() {
+      if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this.ctx = new C(); }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return this.ctx;
+    },
+    tone(freq, dur, { type = 'sine', vol = 0.12, when = 0, to } = {}) {
+      const c = this.ctx, t0 = c.currentTime + when;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    },
+    play(name) {
+      if (!this.enabled) return;
+      try {
+        if (!this.ensure()) return;
+        const t = (f, d, o) => this.tone(f, d, o);
+        switch (name) {
+          case 'tick': t(1200, 0.04, { type: 'square', vol: 0.03 }); break;
+          case 'count': t(520, 0.14, { type: 'triangle', vol: 0.14 }); break;
+          case 'go': t(660, 0.1, { type: 'triangle' }); t(990, 0.28, { type: 'triangle', when: 0.1 }); break;
+          case 'pop': t(500, 0.08, { vol: 0.08, to: 900 }); break;
+          case 'correct': [523, 659, 784, 1047].forEach((f, i) => t(f, 0.2, { type: 'triangle', when: i * 0.07 })); break;
+          case 'wrong': t(260, 0.4, { type: 'sawtooth', vol: 0.06, to: 120 }); break;
+          case 'reveal': t(392, 0.12, { type: 'triangle' }); t(523, 0.22, { type: 'triangle', when: 0.1 }); break;
+          case 'fanfare': [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => t(f, 0.26, { type: 'triangle', when: i * 0.12, vol: 0.1 })); break;
+        }
+      } catch (e) { /* audio is a nice-to-have */ }
+    }
+  };
+
+  /* ---------- Confetti ---------- */
+  TS.confetti = function (colors, ms = 4000) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const dpr = window.devicePixelRatio || 1;
+    const c = TS.h('canvas', { class: 'confetti' });
+    document.body.append(c);
+    const ctx = c.getContext('2d');
+    const W = c.width = innerWidth * dpr, H = c.height = innerHeight * dpr;
+    const parts = Array.from({ length: 220 }, () => ({
+      x: Math.random() * W, y: -Math.random() * H * 0.6, s: (6 + Math.random() * 8) * dpr,
+      vx: (Math.random() - 0.5) * 4 * dpr, vy: (2 + Math.random() * 4) * dpr,
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
+      c: colors[Math.floor(Math.random() * colors.length)], round: Math.random() < 0.3
+    }));
+    const start = performance.now();
+    (function frame(now) {
+      const el = now - start;
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalAlpha = el > ms - 800 ? Math.max(0, (ms - el) / 800) : 1;
+      for (const p of parts) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.05 * dpr; p.r += p.vr; p.vx *= 0.995;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+        if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.s / 2.4, 0, 7); ctx.fill(); }
+        else ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      }
+      if (el < ms) requestAnimationFrame(frame); else c.remove();
+    })(start);
+  };
+})(window.TS);

@@ -1,0 +1,92 @@
+      h('button', { class: 'p-btn ghost', onclick: goBack, disabled: S.qi === 0 && !revealed, 'data-tip': 'Left arrow' }, icon('left'), 'Back'),
+      h('div', { class: 'ss-dots' }, S.order.map((_, i) => h('i', { class: i < S.qi ? 'done' : i === S.qi ? 'on' : '' }))),
+      h('button', { class: 'p-btn big', onclick: main, 'data-tip': 'Enter, Space or right arrow' },
+        icon(answerable && !revealed ? 'eye' : last ? 'flag' : 'arrow'),
+        answerable && !revealed ? 'Reveal answer' : last ? 'Finish' : 'Next question'));
+
+    if (!answerable) {
+      const c = slideContent(q, h('div'));
+      s.append(c, nav);
+    } else {
+      const choices = S.showChoices && (q.type === 'choice' || q.type === 'truefalse');
+      const c = h('div', { class: 'ss-content' + (q.image ? ' has-img' : '') });
+      c.append(h('div', { class: 'ss-tags' },
+        S.board ? h('span', { class: 'pill big accent' }, TS.cellLabel(S.quiz, q)) : h('span', { class: 'pill big' }, `Question ${S.qi + 1}`),
+        !S.board && q.points === 'double' && h('span', { class: 'pill big accent' }, icon('star'), 'Double points')));
+      c.append(h('div', { class: 'ss-q card' + lenCls(q.text) + (q.image || choices ? ' small' : '') }, q.text));
+      if (q.image) c.append(h('div', { class: 's-media has-img ss-media fit-' + q.imageFit }, h('img', { src: q.image, alt: '' })));
+      if (choices) {
+        const grid = answerGrid(q, { readonly: true });
+        if (revealed) markAnswers(grid, q, null);
+        c.append(grid);
+      }
+      if (revealed) {
+        c.append(h('div', { class: 'ss-answer card' },
+          h('div', { class: 'ss-answer-label' }, icon('check'), 'Answer'),
+          h('div', { class: 'ss-answer-text' }, correctText(q)),
+          q.note && h('p', { class: 'note' }, icon('info'), q.note)));
+      }
+      s.append(c, nav);
+    }
+    S.onNext = main;
+    S.onBack = goBack;
+  }
+  function showSlideshowEnd() {
+    S.phase = 'end';
+    S.progress = null;
+    renderHud();
+    const s = frame('end');
+    s.append(h('div', { class: 'end-wrap' },
+      h('div', { class: 'end-card card' },
+        h('div', { class: 'end-trophy' }, icon('flag')),
+        h('h2', {}, "That's the end!"),
+        h('div', { class: 'end-label' }, `${S.order.length} question${S.order.length === 1 ? '' : 's'} shown`)),
+      h('div', { class: 'end-actions' },
+        btn('Start over', 'undo', () => { S.qi = 0; showSlideshow(false); }, 'big'),
+        btn('Done', 'check', () => P.stop(), 'big ghost'))));
+    TS.sound.play('fanfare');
+    S.onBack = () => showSlideshow(true);
+  }
+
+  /* ---------- The modes ---------- */
+  MODES.solo = {
+    order: 1, label: 'Solo', icon: 'user', desc: 'Answer yourself. Faster answers score more.',
+    fits: q => !TS.isBoard(q),
+    begin: () => countdown(beginQuestions)
+  };
+  MODES.group = {
+    order: 2, label: 'Group, one screen', icon: 'users', desc: 'Players answer out loud. You tap who got it right.',
+    fits: q => !TS.isBoard(q),
+    needsPlayers: 'Add at least one player or team first.',
+    panel: () => K.playersPanel('Type a player or team name, press Enter', 'No players yet. Add the names of the people or teams playing.'),
+    begin: () => countdown(beginQuestions)
+  };
+  MODES.slideshow = {
+    order: 9, label: 'Slideshow', icon: 'slides', desc: 'You read each question, then click to show the answer.',
+    fits: () => true,
+    panel: () => h('div', { class: 'p-group card p-opts' },
+      K.toggle('Show the answer choices on screen', S.showChoices, v => { S.showChoices = v; }),
+      h('div', { class: 'p-note' }, 'No timer and no scores. Use the arrow keys or the buttons to move through the questions.')),
+    begin: () => { S.qi = 0; showSlideshow(false); }
+  };
+
+  // Everything the mode files need.
+  Object.assign(K, {
+    state: () => S, frame, renderHud, later, btn, lenCls, playerColor, timerRing, startTimer, stopTimer, answerGrid, markAnswers,
+    correctText, speedPoints, countdown, showBoard, showEnd, countUp, ranked, slideContent, stage: () => stageWrap,
+    stop: () => P.stop(), toggleFs, showSetup, nextButton
+  });
+
+  /* ---------- Keyboard ---------- */
+  function onKey(e) {
+    if (!S || document.querySelector('.modal-back')) return;
+    if (e.key === 'Escape') { e.preventDefault(); askExit(); return; }
+    if (TS.isTyping(document.activeElement)) return;
+    if (S.onDigit && /^[1-9]$/.test(e.key)) { e.preventDefault(); S.onDigit(Number(e.key)); return; }
+    if (e.key === 'ArrowLeft' && S.onBack) { e.preventDefault(); S.onBack(); return; }
+    if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && S.onNext) {
+      e.preventDefault();
+      S.onNext();
+    }
+  }
+})(window.TS);
